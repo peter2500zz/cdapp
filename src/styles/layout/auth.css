@@ -168,6 +168,76 @@
 .error-text { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--c-danger-label); }
 
 .oopz-form { display: flex; flex-direction: column; gap: 12px; }
+.kook-login .sub-tabs {
+  gap: 0;
+  justify-content: space-around;
+}
+.kook-login [role="tabpanel"] { min-height: 270px; }
+.kook-login .qr-pane {
+  min-height: inherit;
+  justify-content: center;
+}
+.kook-form {
+  display: flex;
+  flex-direction: column;
+}
+.kook-form .full-btn { margin-top: auto; }
+.kook-form .field-label:not(:first-child) { margin-top: 14px; }
+.kook-form .text-input { min-width: 0; }
+.kook-form .prefix {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 82px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  background: var(--c-float);
+  color: var(--c-text-2);
+  font-size: 14px;
+}
+.kook-form .prefix:focus-within { border-color: var(--c-brand); }
+.kook-form .prefix input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--c-text);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  user-select: text;
+}
+.kook-form .pw-toggle svg { width: 17px; height: 17px; }
+.kook-agreement {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--c-text-2);
+}
+.kook-agreement label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+.kook-agreement input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--c-brand);
+}
+.kook-agreement button {
+  color: var(--c-brand-text);
+  font-size: inherit;
+  line-height: inherit;
+}
+.kook-agreement button:hover { text-decoration: underline; }
+.kook-form .form-error { margin: 7px 0; }
+.kook-form .code-btn { font-variant-numeric: tabular-nums; }
 .phone-group { display: flex; gap: 8px; }
 .select-wrap { position: relative; width: 96px; flex: none; }
 .select-wrap select {

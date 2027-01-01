@@ -20,7 +20,7 @@ export default function LoginOverview(p: {
 }) {
   const kookLogged = () => Boolean(session.me);
   const oopzLogged = () => Boolean(session.oopz);
-  const kookDesc = () => (session.me ? session.me.name || "KOOK 账号" : session.notice || "扫码登录");
+  const kookDesc = () => (session.me ? session.me.name || "KOOK 账号" : session.notice || "扫码、验证码或密码登录");
   const oopzDesc = () => {
     if (session.oopz) return session.oopz.name || (session.oopz.pid ? `ID ${session.oopz.pid}` : "OOPZ 账号");
     return session.oopzNotice || "手机登录";

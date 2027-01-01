@@ -193,28 +193,3 @@ async fn wait_window_closed_handles_enabled_notify_and_timeout() {
         .unwrap_err();
     assert!(err.to_string().contains("超时"));
 }
-
-#[test]
-fn center_over_main_skips_minimized_invisible_and_offscreen_windows() {
-    let monitors = [(0, 0, 1920, 1080)];
-    assert_eq!(
-        center_over_main(true, true, 1.0, (100, 100), (1200, 800), &monitors),
-        None
-    );
-    assert_eq!(
-        center_over_main(false, false, 1.0, (100, 100), (1200, 800), &monitors),
-        None
-    );
-    assert_eq!(
-        center_over_main(true, false, 1.0, (-32000, -32000), (1200, 800), &monitors),
-        None
-    );
-    assert_eq!(
-        center_over_main(true, false, 1.0, (100, 100), (0, 800), &monitors),
-        None
-    );
-    assert_eq!(
-        center_over_main(true, false, 1.0, (100, 100), (1200, 800), &monitors),
-        Some((490.0, 290.0))
-    );
-}

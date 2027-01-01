@@ -26,6 +26,8 @@ mod invite_tests;
 mod message;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::read_http_request;
 mod user;
 mod voice;
 

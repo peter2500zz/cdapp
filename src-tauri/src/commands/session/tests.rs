@@ -55,6 +55,23 @@ fn shared_oopz_device_id_reuses_pending_id_and_resets() {
 }
 
 #[tokio::test]
+async fn qr_confirmation_rejects_an_incomplete_account_before_saving() {
+    let _g = crate::audio::denoise::TEST_LOCK.lock().await;
+    let state = Mutex::new(AppState::default());
+    let result = finish_qr_poll_with(
+        &state,
+        0,
+        QrStatus::Confirmed { me: None },
+        Some("fixture".into()),
+        |_| async { Ok(serde_json::json!({"mobile": "private"})) },
+        |_| panic!("must not persist a token without a user id"),
+    )
+    .await;
+    assert!(result.is_err());
+    assert!(state.lock().unwrap().token.is_none());
+}
+
+#[tokio::test]
 async fn finish_qr_poll_validates_me_before_persisting_token() {
     let _g = crate::audio::denoise::TEST_LOCK.lock().await;
     let state = Mutex::new(AppState::default());
@@ -63,6 +80,7 @@ async fn finish_qr_poll_validates_me_before_persisting_token() {
     let unauth_calls = AtomicUsize::new(0);
     let err = finish_qr_poll_with(
         &state,
+        0,
         QrStatus::Confirmed { me: None },
         Some("bad-tok".into()),
         |_| {
@@ -84,6 +102,7 @@ async fn finish_qr_poll_validates_me_before_persisting_token() {
     let transient_calls = AtomicUsize::new(0);
     let err_transient = finish_qr_poll_with(
         &state,
+        0,
         QrStatus::Confirmed { me: None },
         Some("bad-transient".into()),
         |_| {
@@ -110,6 +129,7 @@ async fn finish_qr_poll_validates_me_before_persisting_token() {
     let retry_ok_calls = AtomicUsize::new(0);
     let status = finish_qr_poll_with(
         &state,
+        0,
         QrStatus::Confirmed { me: None },
         Some("good-tok".into()),
         |_| {
@@ -121,7 +141,7 @@ async fn finish_qr_poll_validates_me_before_persisting_token() {
                         message: "busy".into(),
                     })
                 } else {
-                    Ok(serde_json::json!({ "id": "42", "username": "kook" }))
+                    Ok(serde_json::json!({ "id": "42", "username": "kook", "mobile": "private" }))
                 }
             }
         },
@@ -135,7 +155,7 @@ async fn finish_qr_poll_validates_me_before_persisting_token() {
     assert_eq!(retry_ok_calls.load(Ordering::SeqCst), 2);
     assert!(matches!(
         status,
-        QrStatus::Confirmed { me: Some(ref m) } if m["id"] == "42"
+        QrStatus::Confirmed { me: Some(ref m) } if m["id"] == "42" && m.get("mobile").is_none()
     ));
     assert_eq!(saved.lock().unwrap().as_slice(), ["good-tok"]);
     assert_eq!(state.lock().unwrap().token.as_deref(), Some("good-tok"));

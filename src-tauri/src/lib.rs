@@ -1,5 +1,6 @@
 mod activity;
 pub mod audio;
+mod captcha;
 #[cfg(test)]
 mod command_permissions;
 mod commands;
@@ -130,7 +131,8 @@ fn prevent_default<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 #[allow(clippy::too_many_lines)]
 pub fn run() {
     let cli_dir = data_dir_arg();
-    let builder = oopz::captcha::protocol(kook::emoji_cache::protocol(tauri::Builder::default()))
+    let builder = kook::captcha_window::protocol(tauri::Builder::default());
+    let builder = oopz::captcha::protocol(kook::emoji_cache::protocol(builder))
         .plugin(log_plugin(cli_dir.as_deref()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -222,6 +224,7 @@ pub fn run() {
         })
         .manage(Mutex::new(AppState::default()))
         .manage(oopz::captcha::OopzCaptchaState::default())
+        .manage(commands::PhoneLogin::default())
         .invoke_handler(tauri::generate_handler![
             commands::restore_session,
             commands::oopz_restore_session,
@@ -299,7 +302,12 @@ pub fn run() {
             commands::set_effect_enabled,
             commands::login_qr_code,
             commands::login_qr_poll,
+            commands::login_qr_confirm,
             commands::login_qr_cancel,
+            commands::kook_send_sms,
+            commands::kook_login_sms,
+            commands::kook_login_password,
+            commands::kook_open_policy,
             commands::logout,
             commands::me,
             commands::guilds,

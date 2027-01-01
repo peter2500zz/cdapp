@@ -54,6 +54,26 @@ test("setActivePlatform 与 shareTelemetry 按约定命名透传命令", async (
   ]);
 });
 
+test("KOOK 扫码请求的 401 只返回给扫码页，不使新登录的账号失效", async () => {
+  const expired: string[] = [];
+  setUnauthorizedHandler((message) => expired.push(message), () => 1);
+  const rejected = JSON.stringify({ kind: "unauthorized", message: "扫码已过期" });
+  for (const request of [
+    api.loginQrCode,
+    () => api.loginQrPoll("old"),
+    () => api.loginQrConfirm("old"),
+    () => api.loginQrCancel("old"),
+  ]) {
+    nextError = rejected;
+    await expect(request()).rejects.toBe(rejected);
+  }
+  expect(expired).toEqual([]);
+
+  nextError = JSON.stringify({ kind: "unauthorized", message: "当前账号已过期" });
+  await expect(api.me()).rejects.toBeDefined();
+  expect(expired).toEqual(["当前账号已过期"]);
+});
+
 test("频道、私信、表情回应与管理命令透传多平台上下文且保留默认 KOOK 入参", async () => {
   await api.messages("c1", "b1");
   await api.messages("c1", "b1", { guildId: "g1", platform: "oopz" });

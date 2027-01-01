@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use url::Url;
 
 use super::state::CaptchaTicket;
@@ -125,14 +125,7 @@ pub(super) fn is_dark_theme(app: &AppHandle, query: Option<&str>) -> bool {
     {
         return v == "dark";
     }
-    match crate::theme::current(app).map(|s| s.mode) {
-        Ok(crate::theme::Mode::Dark) => true,
-        Ok(crate::theme::Mode::Light) => false,
-        Ok(crate::theme::Mode::System) | Err(_) => app
-            .get_webview_window("main")
-            .and_then(|w| w.theme().ok())
-            .is_some_and(|t| matches!(t, tauri::Theme::Dark)),
-    }
+    crate::captcha::is_dark(app)
 }
 
 fn build_html(dark: bool) -> String {

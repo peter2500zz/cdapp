@@ -131,7 +131,7 @@ fn personal_emoji_detection() {
     assert!(!super::is_personal_emoji("👍"));
 }
 
-pub(super) async fn read_http_request(
+pub(crate) async fn read_http_request(
     sock: &mut tokio::net::TcpStream,
 ) -> (String, String, Vec<(String, String)>, Vec<u8>) {
     use tokio::io::AsyncReadExt;

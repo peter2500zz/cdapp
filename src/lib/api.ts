@@ -40,6 +40,7 @@ export type QrStatus =
   | { status: "confirmed"; me?: Raw };
 
 export type Restore = { status: "none" } | { status: "ready"; me: Raw } | { status: "expired"; message: string };
+export type KookPhone = { number: string; countryCode: string; agreed: boolean };
 export type OopzProfile = { uid: string; pid: string; name: string; avatar: string };
 export type OopzRestore = { status: "none" } | { status: "ready"; me: OopzProfile } | { status: "expired"; message: string };
 
@@ -288,9 +289,14 @@ export const api = {
   watchPipRatio: (width: number, height: number) => invoke<void>("watch_pip_ratio", { width, height }),
   watchPipClose: () => invoke<void>("watch_pip_close"),
   watchPipCurrent: () => invoke<{ generation: number; seq: number } | null>("watch_pip_current"),
-  loginQrCode: () => invoke<string>("login_qr_code"),
-  loginQrPoll: (content: string) => invoke<QrStatus>("login_qr_poll", { content }),
-  loginQrCancel: (content: string) => invoke<void>("login_qr_cancel", { content }),
+  loginQrCode: () => rawInvoke<string>("login_qr_code"),
+  loginQrPoll: (content: string) => rawInvoke<QrStatus>("login_qr_poll", { content }),
+  loginQrConfirm: (content: string) => rawInvoke<Raw>("login_qr_confirm", { content }),
+  loginQrCancel: (content: string) => rawInvoke<void>("login_qr_cancel", { content }),
+  kookSendSms: (phone: KookPhone) => rawInvoke<void>("kook_send_sms", phone),
+  kookLoginSms: (phone: KookPhone, code: string) => rawInvoke<Raw>("kook_login_sms", { ...phone, code }),
+  kookLoginPassword: (phone: KookPhone, password: string) => rawInvoke<Raw>("kook_login_password", { ...phone, password }),
+  kookOpenPolicy: (policy: "privacy" | "terms") => rawInvoke<void>("kook_open_policy", { policy }),
   logout: () => invoke<void>("logout"),
   me: (platform?: Platform) => invokePlatform<Raw>(platform, "me"),
   guilds: (platform?: Platform) => invokePlatform<Raw[]>(platform, "guilds"),

@@ -1,5 +1,7 @@
 pub mod api;
 pub mod auth;
+pub(crate) mod captcha;
+pub(crate) mod captcha_window;
 pub mod emoji;
 pub mod emoji_cache;
 pub mod gate;
@@ -7,6 +9,7 @@ pub mod gateway;
 pub mod golive;
 pub mod model;
 pub mod perms;
+pub(crate) mod phone;
 pub mod saying;
 pub mod sound;
 pub mod voice;

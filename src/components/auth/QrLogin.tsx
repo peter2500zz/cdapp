@@ -1,7 +1,7 @@
 import { Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 import { renderSVG } from "uqr";
 import { api, errorText, type QrStatus } from "../../lib/api";
-import { loginKookComplete, session } from "../../stores/session";
+import { accountGen, loginKookComplete, session } from "../../stores/session";
 
 type KookStatus = QrStatus["status"] | "loading" | "failed";
 
@@ -42,10 +42,11 @@ export default function QrLogin(p: {
   };
 
   const stopQr = () => {
-    qrRun++;
+    if (mounted || !kookConfirming()) qrRun++;
     const qr = content();
     setContent("");
-    if (qr && kookStatus() !== "confirmed") cancelQr(qr);
+    if (qr) cancelQr(qr);
+    if (kookConfirming()) setConfirming(false);
   };
 
   const startQr = async () => {
@@ -84,12 +85,25 @@ export default function QrLogin(p: {
         if (!mounted || my !== qrRun) return;
         const s = poll.status;
         if (s === "confirmed" && session.phase === "login") {
-          qrRun++;
           setKookError("");
           setKookStatus("confirmed");
           setConfirming(true);
-          const ok = await loginKookComplete(poll.me);
-          if (mounted) setConfirming(false);
+          let ok: boolean;
+          try {
+            const generation = accountGen();
+            const me = await api.loginQrConfirm(qr);
+            if (my !== qrRun || generation !== accountGen() || session.me) return;
+            if (mounted) setContent("");
+            ok = await loginKookComplete(me);
+          } catch (e) {
+            if (mounted && my === qrRun) {
+              setConfirming(false);
+              setKookStatus("failed");
+              setKookError(`登录失败：${errorText(e)}`);
+            }
+            return;
+          }
+          if (mounted && my === qrRun) setConfirming(false);
           if (!mounted || !p.active() || session.phase !== "login") return;
           if (ok) {
             p.onSuccess();
@@ -126,7 +140,6 @@ export default function QrLogin(p: {
 
   onCleanup(() => {
     mounted = false;
-    setConfirming(false);
     stopQr();
   });
 

@@ -176,7 +176,7 @@ export async function loginKookComplete(meRaw?: Raw): Promise<boolean> {
       remember(me);
       authRuntime.pendingKookRaw = raw;
       clearAgoraFallback();
-      setSession({ me, notice: null, error: null });
+      setSession({ me, notice: null, error: null, loginTarget: session.loginTarget === "kook" ? null : session.loginTarget });
       return true;
     } catch (e) {
       if (gen !== st.account) return false;

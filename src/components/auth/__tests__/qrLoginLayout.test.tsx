@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-test("QrLogin 常规扫码状态恒定渲染 20px 占位槽且 ScreenViewers 使用独立焦点外框容器", async () => {
+test("桌面 KOOK 三种登录方式、扫码状态占位和 ScreenViewers 焦点外框", async () => {
   const script = `
     import solidPlugin from "vite-plugin-solid";
     import { Window } from "happy-dom";
@@ -44,6 +44,8 @@ test("QrLogin 常规扫码状态恒定渲染 20px 占位槽且 ScreenViewers 使
     });
     const { runQrLoginDomSuite } = await import("./src/components/auth/__tests__/helpers/qrLoginDomSuite.tsx");
     await runQrLoginDomSuite();
+    const { runKookLoginDomSuite } = await import("./src/components/auth/__tests__/helpers/kookLoginDomSuite.tsx");
+    await runKookLoginDomSuite();
     console.log("QR_LAYOUT_SUITE_OK");
     await w.happyDOM.close();
   `;

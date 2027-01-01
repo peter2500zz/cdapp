@@ -72,6 +72,8 @@ fn pip_cannot_call_account_storage_or_media_control_commands() {
             "{command}"
         );
         assert!(!allowed(&acl, command, "other"), "{command}");
+        assert!(!allowed(&acl, command, "kook-captcha-1"), "{command}");
+        assert!(!allowed(&acl, command, "oopz-captcha"), "{command}");
         assert_eq!(
             allowed(&acl, command, "main"),
             !matches!(command.as_str(), "watch_pip_current" | "watch_pip_ratio"),

@@ -2,8 +2,8 @@ import { Show, createSignal, onCleanup, onMount } from "solid-js";
 import ChevronLeft from "lucide-solid/icons/chevron-left";
 import { enterWorkspace, session, setSession } from "../../stores/session";
 import LoginOverview, { type OverviewRefs } from "./LoginOverview";
+import KookLogin from "./KookLogin";
 import OopzLogin, { createOopzCtrl } from "./OopzLogin";
-import QrLogin from "./QrLogin";
 
 type ReturnTarget = "kook" | "oopz" | "enter";
 
@@ -80,7 +80,8 @@ export default function Login() {
   };
 
   const onGlobalKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && view() === "focus" && !focusBusy()) {
+    if (e.key !== "Escape" || e.defaultPrevented || e.composedPath().some(el => el instanceof HTMLElement && el.tagName === "DIALOG")) return;
+    if (view() === "focus" && !focusBusy()) {
       e.preventDefault();
       backOverview(true);
     }
@@ -137,8 +138,8 @@ export default function Login() {
                 when={focusTarget() === "kook"}
                 fallback={<OopzLogin ctrl={oopz} />}
               >
-                <QrLogin
-                  active={() => view() === "focus" && focusTarget() === "kook"}
+                <KookLogin
+                  confirming={kookConfirming}
                   onConfirming={setKookConfirming}
                   onSuccess={onPlatformSuccess}
                 />

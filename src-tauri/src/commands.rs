@@ -17,6 +17,7 @@ mod guild;
 mod hotkey;
 mod invite;
 mod kook_channel;
+mod kook_login;
 mod message;
 mod moderation;
 mod oopz_channel;
@@ -40,6 +41,7 @@ pub use guild::*;
 pub use hotkey::*;
 pub use invite::*;
 pub use kook_channel::*;
+pub use kook_login::*;
 pub use message::*;
 pub use moderation::*;
 pub use oopz_channel::*;
@@ -55,6 +57,9 @@ pub use voice::*;
 #[derive(Default)]
 pub struct AppState {
     pub token: Option<String>,
+    pub(crate) kook_login_gen: u64,
+    pub(crate) kook_login_qr: Option<String>,
+    pub(crate) pending_qr_token: Option<String>,
     pub session_id: Option<String>,
     pub gateway_stop: Option<watch::Sender<bool>>,
     pub gateway_wake: Option<std::sync::Arc<tokio::sync::Notify>>,

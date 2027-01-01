@@ -62,7 +62,7 @@ export function withOptional(base: Record<string, unknown>, extra?: Record<strin
 }
 
 const SLOW_COMMAND_MS = 5_000;
-const LONG_COMMANDS = new Set(["upload", "storage_relocate", "share_sdk_sync", "sound_sync", "denoise_sync", "update_install", "oopz_send_sms"]);
+const LONG_COMMANDS = new Set(["upload", "storage_relocate", "share_sdk_sync", "sound_sync", "denoise_sync", "update_install", "oopz_send_sms", "kook_send_sms"]);
 const REPORTED_FAILURES = new Set([
   "restore_session", "oopz_restore_session", "send_direct", "send_message", "upload",
   "share_start", "share_update", "watch_start", "watch_volume",
