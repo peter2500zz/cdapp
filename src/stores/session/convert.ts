@@ -234,7 +234,7 @@ export function toReactions(list: unknown): Reaction[] | undefined {
   return out.length ? out : undefined;
 }
 
-export function toChannel(c: ChannelDto): Channel {
+export function toChannel(c: ChannelDto, self?: User): Channel {
   if (c.kind === "unknown") {
     logUiAnomaly(
       `unknown-channel:${c.rawKind || c.rawType}`,
@@ -268,23 +268,24 @@ export function toChannel(c: ChannelDto): Channel {
     userOverwrites: c.userOverwrites ?? [],
     password: c.hasPassword || undefined,
     sync: c.permissionSync || undefined,
-    users: c.kind === "voice" ? voiceUsers(c.users ?? []) : undefined,
+    users: c.kind === "voice" ? voiceUsers(c.users ?? [], self) : undefined,
     preview: c.kind === "text" ? c.preview || undefined : undefined,
   };
 }
 
-export function voiceUsers(list: Raw[]): VoiceUser[] {
+export function voiceUsers(list: Raw[], self?: User): VoiceUser[] {
   const out: VoiceUser[] = [];
   for (const u of list) {
     const id = String(u?.id ?? "");
     if (!id || out.some((x) => x.id === id)) continue;
+    const me = self?.id === id ? self : undefined;
     const user: VoiceUser = toUser({
       id,
       nickname: u.nickname,
-      username: u.username,
-      identify_num: u.identifyNum ?? u.identify_num,
-      avatar: u.avatar,
-      pid: u.pid,
+      username: u.username || me?.name,
+      identify_num: u.identifyNum || u.identify_num || me?.tag,
+      avatar: u.avatar || me?.avatar,
+      pid: u.pid || me?.pid,
       commonId: u.commonId,
     });
     const live = u.live ?? toLive(u.live_info);
@@ -309,7 +310,8 @@ function channelDtoBucket(c: ChannelDto): number {
   return 2;
 }
 
-export function toGroups(list: ChannelDto[]): Group[] {
+export function toGroups(list: ChannelDto[], self?: User): Group[] {
+  const channel = (c: ChannelDto) => toChannel(c, self);
   const byLevel = (a: ChannelDto, b: ChannelDto) => a.level - b.level;
   const byChannel = (a: ChannelDto, b: ChannelDto) =>
     channelDtoBucket(a) - channelDtoBucket(b) || a.level - b.level;
@@ -340,7 +342,7 @@ export function toGroups(list: ChannelDto[]): Group[] {
   categories.sort(byLevel);
   const groups: Group[] = [];
   if (loose.length) {
-    groups.push({ id: "_0", name: "", loose: true, channels: loose.map(toChannel) });
+    groups.push({ id: "_0", name: "", loose: true, channels: loose.map(channel) });
   }
   for (const r of categories) {
     const children = (childrenByParent.get(r.id) ?? []).sort(byChannel);
@@ -352,7 +354,7 @@ export function toGroups(list: ChannelDto[]): Group[] {
       userOverwrites: r.userOverwrites ?? [],
       sync: r.permissionSync || undefined,
       isPrivate: r.isPrivate || undefined,
-      channels: children.map(toChannel),
+      channels: children.map(channel),
     });
   }
   return groups;

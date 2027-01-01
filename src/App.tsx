@@ -1,7 +1,7 @@
 import { Match, Show, Switch, createEffect, on, onCleanup, onMount, untrack } from "solid-js";
 import CircleArrowUp from "lucide-solid/icons/circle-arrow-up";
 import { DM_VIEW, ui } from "./stores/ui";
-import { boot, cancelPassword, pwPrompt, readCurrent, refreshAccess, session, setSession, skipRestore } from "./stores/session";
+import { boot, cancelPassword, guildById, pwPrompt, readCurrent, refreshAccess, reloadChannels, session, setSession, skipRestore } from "./stores/session";
 import GuildBar from "./components/layout/GuildBar";
 import ChannelSidebar from "./components/layout/ChannelSidebar";
 import ChatPane from "./components/layout/ChatPane";
@@ -17,7 +17,7 @@ import ScreenView from "./components/layout/ScreenView";
 import { setWatchMode, watch, watching } from "./stores/watch";
 import ConnectionBar from "./components/common/ConnectionBar";
 import { TipLayer } from "./components/common/Tip";
-import { checkPtt, loadAudioPrefs } from "./stores/voice";
+import { checkPtt, loadAudioPrefs, voiceActive, voicePlatform } from "./stores/voice";
 import { installHotkeyGuard, loadHotkeys } from "./stores/hotkey";
 import { loadStorage, storage } from "./stores/storage";
 import StorageProblem from "./components/common/StorageProblem";
@@ -66,10 +66,17 @@ export default function App() {
   const unwatch = watchWindow();
   onCleanup(() => void unwatch.then((f) => f(), () => {}));
   onCleanup(installHotkeyGuard());
-  const back = () => {
+  let lastVoiceRefresh = 0;
+  const back = (event: Event) => {
     void checkPtt();
     readCurrent();
-    if (session.phase === "ready" && ui.view && session.access[ui.view]) void refreshAccess(ui.view);
+    if (session.phase !== "ready" || !ui.view || !session.access[ui.view]) return;
+    void refreshAccess(ui.view);
+    if (event.type !== "focus" || !session.oopz || (voiceActive() && voicePlatform() === "oopz")) return;
+    const guild = guildById(ui.view);
+    if (guild?.platform !== "oopz" || !guild.loaded || Date.now() - lastVoiceRefresh < 10_000) return;
+    lastVoiceRefresh = Date.now();
+    void reloadChannels(guild.id);
   };
   window.addEventListener("focus", back);
   window.addEventListener("blur", back);

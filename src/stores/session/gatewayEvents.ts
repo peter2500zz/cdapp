@@ -6,7 +6,8 @@ import { voice, voiceActive, voicePlatform } from "../voice";
 import { Effect, playEffect } from "../effects";
 import { ui, currentChannelId, currentChatCode } from "../ui";
 import { enterVoice, loadAccess } from "./access";
-import { parseMsgType, plainContent, toLive, voiceUsers } from "./convert";
+import { onVoicePresence } from "./channels";
+import { parseMsgType, plainContent, toLive } from "./convert";
 import { dmLoads, dmPlatform, loadDms, noteDmRead } from "./dm";
 import { applyReaction, onUpdated, removeMessage } from "./edit";
 import { applyRemoteKookFolders } from "./folders";
@@ -15,23 +16,7 @@ import { refreshGuild, reloadChannels, visited } from "./nav";
 import { channelById, channelPlatform, dmKey, dmLatestMsg, guildOf, guildOfAny, guildPlatform, platformMeId, session, setSession } from "./state";
 import { noteRead, noteUnread, windowActive } from "./unread";
 
-export function onVoicePresence(body: Raw, joined: boolean) {
-  const uid = String(body.id ?? "");
-  const cid = String(body.channel?.id ?? "");
-  const gid = String(body.channel?.guild_id ?? "") || guildOfAny(cid)?.id || "";
-  const gi = session.guilds.findIndex((g) => g.id === gid);
-  if (!uid || !cid || gi < 0) return;
-  const [user] = voiceUsers([body]);
-  session.guilds[gi].groups.forEach((g, i) => g.channels.forEach((ch, j) => {
-    if (ch.type !== "voice") return;
-    const list = ch.users ?? [];
-    const has = list.some((x) => x.id === uid);
-    const want = joined && ch.id === cid;
-    if (has && want) return void setSession("guilds", gi, "groups", i, "channels", j, "users", list.map((x) => (x.id === uid ? user : x)));
-    if (has === want) return;
-    setSession("guilds", gi, "groups", i, "channels", j, "users", want ? [...list, user] : list.filter((x) => x.id !== uid));
-  }));
-}
+export { onVoicePresence };
 
 export function onLiveStatus(body: Raw) {
   const uid = String(body.user?.id ?? "");
@@ -119,7 +104,7 @@ export function onSystem(c: Raw | null, target = "", platformHint?: Platform) {
     }
     case "joined_channel":
     case "exited_channel":
-      onVoicePresence(body, c.type === "joined_channel");
+      onVoicePresence(body, c.type === "joined_channel", platformHint);
       break;
     case "user_state_change": {
       const uid = String(body.user_id ?? "");

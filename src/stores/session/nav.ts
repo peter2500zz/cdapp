@@ -1,5 +1,4 @@
 import { batch } from "solid-js";
-import { reconcile } from "solid-js/store";
 import { api, errorKind, type Platform, type Raw } from "../../lib/api";
 import { logUiAnomaly } from "../../lib/diag";
 import { parseFolders, type FolderDto } from "../../lib/guildFolders";
@@ -8,7 +7,7 @@ import { closeViewer, pauseActiveAudio } from "../mediaViewer";
 import { closeUserCard } from "../userCard";
 import { ui, setUi, NONE, DM_VIEW } from "../ui";
 import { canOpenChat, leaveHidden, loadAccess, readableIn, refreshAccess } from "./access";
-import { toGroups } from "./convert";
+import { loadChannels, resetChannelLoads } from "./channels";
 import { loadDms } from "./dm";
 import { loadHistory } from "./history";
 import { channelById, guildById, guildPlatform, isChatChannel, platformGen, platformMeId, report, scopedPlatform, session, sessionUp, setSession, st } from "./state";
@@ -184,15 +183,7 @@ export async function selectGuild(id: string) {
   if (existing.loaded) void reloadChannels(id);
   else {
     try {
-      const groups = toGroups(await api.channels(id, scopedPlatform(platform)));
-      const i = session.guilds.findIndex((g) => g.id === id);
-      if (gen === platformGen(platform) && i >= 0) {
-        batch(() => {
-          setSession("guilds", i, "groups", reconcile(groups, { key: "id" }));
-          setSession("guilds", i, "loaded", true);
-          setSession("guilds", i, "failed", false);
-        });
-      }
+      await loadChannels(id, platform, gen);
     } catch (e) {
       const i = session.guilds.findIndex((g) => g.id === id);
       if (gen === platformGen(platform) && i >= 0) setSession("guilds", i, "failed", true);
@@ -247,8 +238,6 @@ export async function selectChannel(id: string) {
   if (!session.messages[id]) await loadHistory(id);
   if (my === st.epoch) readCurrent();
 }
-
-const channelSeq = new Map<string, number>();
 
 type ReloadSlot = {
   inFlight: Promise<void> | null;
@@ -345,21 +334,10 @@ function scheduleRateLimitRetry(guildId: string, slot: ReloadSlot, attempt: numb
 
 function startReload(guildId: string, slot: ReloadSlot, attempt: number): Promise<void> {
   const { platform, gen } = slot;
-  const seq = (channelSeq.get(guildId) ?? 0) + 1;
-  channelSeq.set(guildId, seq);
   let rateLimited = false;
   const task = (async () => {
     try {
-      const groups = toGroups(await api.channels(guildId, scopedPlatform(platform)));
-      const i = session.guilds.findIndex((g) => g.id === guildId);
-      if (gen === platformGen(platform) && i >= 0 && channelSeq.get(guildId) === seq) {
-        batch(() => {
-          setSession("guilds", i, "groups", reconcile(groups, { key: "id" }));
-          setSession("guilds", i, "loaded", true);
-          setSession("guilds", i, "failed", false);
-        });
-        leaveHidden(guildId);
-      }
+      if (await loadChannels(guildId, platform, gen)) leaveHidden(guildId);
     } catch (e) {
       if (errorKind(e) === "rate_limited") rateLimited = true;
     }
@@ -440,6 +418,7 @@ export function refreshGuild(guildId: string) {
 }
 
 export function resetNav(platform?: Platform) {
+  resetChannelLoads(platform);
   for (const [gid, t] of pendingRefresh) {
     if (!platform || guildPlatform(gid) === platform) {
       clearTimeout(t);
@@ -450,7 +429,6 @@ export function resetNav(platform?: Platform) {
     if (!platform || slot.platform === platform) {
       clearReloadTimers(slot);
       reloadSlots.delete(gid);
-      channelSeq.delete(gid);
     }
   }
 }
